@@ -339,3 +339,98 @@ public class Main {
     }
 }
 ```
+
+### ReLU
+   ```java
+   public class Main {
+
+       public static void main(String[] args) {
+
+           GPUMath.init();
+
+           // Create your matrix and output
+           Tensor matrixA = new Tensor(2, 3);
+           Tensor output = new Tensor(2, 3);
+
+           float[] dataA = {-1.0f, 2.0f, -3.0f, 4.0f, -5.0f, 6.0f};
+
+           matrixA.upload(dataA);
+
+           // Keeps each positive value and turns every negative value into 0
+           GPUMath.reLU(matrixA, output);
+
+           // Retrieve the output: [0.0, 2.0, 0.0, 4.0, 0.0, 6.0]
+           float[] result = output.download();
+
+           System.out.println("The result: " + Arrays.toString(result));
+
+           // IMPORTANT! To avoid having memory leaks, close your Tensors after using them
+           matrixA.close();
+           output.close();
+       }
+   }
+   ```
+
+### ReLU Mask
+   ```java
+   public class Main {
+
+       public static void main(String[] args) {
+
+           GPUMath.init();
+
+           // Create your matrix and output
+           Tensor matrixA = new Tensor(2, 3);
+           Tensor output = new Tensor(2, 3);
+
+           float[] dataA = {-1.0f, 2.0f, -3.0f, 4.0f, -5.0f, 6.0f};
+
+           matrixA.upload(dataA);
+
+           // Gives 1 for each positive value and 0 for everything else
+           // This is the derivative of ReLU, so it is used for backpropagation
+           GPUMath.reLUMask(matrixA, output);
+
+           // Retrieve the output: [0.0, 1.0, 0.0, 1.0, 0.0, 1.0]
+           float[] result = output.download();
+
+           System.out.println("The result: " + Arrays.toString(result));
+
+           // IMPORTANT! To avoid having memory leaks, close your Tensors after using them
+           matrixA.close();
+           output.close();
+       }
+   }
+   ```
+
+### Softmax Rows
+   ```java
+   public class Main {
+
+       public static void main(String[] args) {
+
+           GPUMath.init();
+
+           // Create your matrix and output
+           Tensor matrixA = new Tensor(2, 3);
+           Tensor output = new Tensor(2, 3);
+
+           float[] dataA = {1.0f, 2.0f, 3.0f, 1.0f, 1.0f, 1.0f};
+
+           matrixA.upload(dataA);
+
+           // Turns each row into probabilities that add up to 1
+           // The output has to be the same dimensions as matrixA
+           GPUMath.softmaxRows(matrixA, output);
+
+           // Retrieve the output, roughly: [0.090, 0.245, 0.665, 0.333, 0.333, 0.333]
+           float[] result = output.download();
+
+           System.out.println("The result: " + Arrays.toString(result));
+
+           // IMPORTANT! To avoid having memory leaks, close your Tensors after using them
+           matrixA.close();
+           output.close();
+       }
+   }
+   ```

@@ -15,7 +15,7 @@ import java.nio.file.StandardCopyOption;
 
 public class GPUMath {
 
-    private static final String FILE_NAME = "kernel";
+    private static final String FILE_NAME = "kernel2";
     private static CUmodule module;
     private static CUfunction exponentialFunction;
     private static CUfunction powerScalarFunction;
@@ -24,6 +24,9 @@ public class GPUMath {
     private static CUfunction scaleColumnsFunction;
     private static CUfunction scaleFunction;
     private static CUfunction addFunction;
+    private static CUfunction reLUFunction;
+    private static CUfunction reLUMaskFunction;
+    private static CUfunction softmaxRowsFunction;
     private static cublasHandle handle;
 
     public static void init() {
@@ -58,6 +61,9 @@ public class GPUMath {
         scaleColumnsFunction = new CUfunction();
         scaleFunction = new CUfunction();
         addFunction = new CUfunction();
+        reLUFunction = new CUfunction();
+        reLUMaskFunction = new CUfunction();
+        softmaxRowsFunction = new CUfunction();
 
         JCudaDriver.cuModuleGetFunction(exponentialFunction, module, "exponential");
         JCudaDriver.cuModuleGetFunction(powerScalarFunction, module, "powerScalar");
@@ -66,6 +72,9 @@ public class GPUMath {
         JCudaDriver.cuModuleGetFunction(scaleColumnsFunction, module, "scaleColumns");
         JCudaDriver.cuModuleGetFunction(scaleFunction, module, "scale");
         JCudaDriver.cuModuleGetFunction(addFunction, module, "add");
+        JCudaDriver.cuModuleGetFunction(reLUFunction, module, "reLU");
+        JCudaDriver.cuModuleGetFunction(reLUMaskFunction, module, "reLUMask");
+        JCudaDriver.cuModuleGetFunction(softmaxRowsFunction, module, "softmaxRows");
 
         handle = new cublasHandle();
         JCublas2.cublasCreate(handle);
@@ -110,10 +119,25 @@ public class GPUMath {
         launchFunction(addFunction, matrixA.getSize(), parameters);
     }
 
+    public static void reLU(Tensor input, Tensor output) {
+        Pointer parameters = Pointer.to(Pointer.to(input.getPointer()), Pointer.to(output.getPointer()), Pointer.to(new int[]{input.getSize()}));
+        launchFunction(reLUFunction, input.getSize(), parameters);
+    }
+
+    public static void reLUMask(Tensor input, Tensor output) {
+        Pointer parameters = Pointer.to(Pointer.to(input.getPointer()), Pointer.to(output.getPointer()), Pointer.to(new int[]{input.getSize()}));
+        launchFunction(reLUMaskFunction, input.getSize(), parameters);
+    }
+
+    public static void softmaxRows(Tensor input, Tensor output) {
+        Pointer parameters = Pointer.to(Pointer.to(input.getPointer()), Pointer.to(output.getPointer()), Pointer.to(new int[]{input.getRows()}), Pointer.to(new int[]{input.getColumns()}));
+        launchFunction(softmaxRowsFunction, input.getRows(), parameters);
+    }
+
     public static void multiply(Tensor matrixA, Tensor matrixB, boolean transposeA, boolean transposeB, Tensor output) {
-        int m = matrixA.getRows();
-        int k = matrixA.getColumns();
-        int n = matrixB.getColumns();
+        int m = transposeA ? matrixA.getColumns() : matrixA.getRows();
+        int k = transposeA ? matrixA.getRows() : matrixA.getColumns();
+        int n = transposeB ? matrixB.getRows() : matrixB.getColumns();
 
         Pointer alpha = Pointer.to(new float[]{1.0f});
         Pointer beta = Pointer.to(new float[]{0.0f});
@@ -121,7 +145,7 @@ public class GPUMath {
         int operationA = transposeA ? cublasOperation.CUBLAS_OP_T : cublasOperation.CUBLAS_OP_N;
         int operationB = transposeB ? cublasOperation.CUBLAS_OP_T : cublasOperation.CUBLAS_OP_N;
 
-        JCublas2.cublasSgemm(handle, operationB, operationA, n, m, k, alpha, matrixB.getPointer(), n, matrixA.getPointer(), k, beta, output.getPointer(), n);
+        JCublas2.cublasSgemm(handle, operationB, operationA, n, m, k, alpha, matrixB.getPointer(), matrixB.getColumns(), matrixA.getPointer(), matrixA.getColumns(), beta, output.getPointer(), n);
     }
 
     public static void multiply(Tensor matrixA, Tensor matrixB, Tensor output) {
