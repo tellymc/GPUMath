@@ -25,6 +25,7 @@ public class GPUMath {
     private static CUfunction scaleFunction;
     private static CUfunction addFunction;
     private static CUfunction reLUFunction;
+    private static CUfunction reluDerivativeFunction;
     private static CUfunction softmaxRowsFunction;
     private static cublasHandle handle;
 
@@ -61,6 +62,7 @@ public class GPUMath {
         scaleFunction = new CUfunction();
         addFunction = new CUfunction();
         reLUFunction = new CUfunction();
+        reluDerivativeFunction = new CUfunction();
         softmaxRowsFunction = new CUfunction();
 
         JCudaDriver.cuModuleGetFunction(exponentialFunction, module, "exponential");
@@ -71,6 +73,7 @@ public class GPUMath {
         JCudaDriver.cuModuleGetFunction(scaleFunction, module, "scale");
         JCudaDriver.cuModuleGetFunction(addFunction, module, "add");
         JCudaDriver.cuModuleGetFunction(reLUFunction, module, "reLU");
+        JCudaDriver.cuModuleGetFunction(reluDerivativeFunction, module, "reLUDerivative");
         JCudaDriver.cuModuleGetFunction(softmaxRowsFunction, module, "softmaxRows");
 
         handle = new cublasHandle();
@@ -119,6 +122,11 @@ public class GPUMath {
     public static void reLU(Tensor input, Tensor output) {
         Pointer parameters = Pointer.to(Pointer.to(input.getPointer()), Pointer.to(output.getPointer()), Pointer.to(new int[]{input.getSize()}));
         launchFunction(reLUFunction, input.getSize(), parameters);
+    }
+
+    public static void reLUDerivative(Tensor input, Tensor output) {
+        Pointer parameters = Pointer.to(Pointer.to(input.getPointer()), Pointer.to(output.getPointer()), Pointer.to(new int[]{input.getSize()}));
+        launchFunction(reluDerivativeFunction, input.getSize(), parameters);
     }
 
     public static void softmaxRows(Tensor input, Tensor output) {
