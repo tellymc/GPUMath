@@ -371,38 +371,6 @@ public class Main {
    }
    ```
 
-### ReLU Mask
-   ```java
-   public class Main {
-
-       public static void main(String[] args) {
-
-           GPUMath.init();
-
-           // Create your matrix and output
-           Tensor matrixA = new Tensor(2, 3);
-           Tensor output = new Tensor(2, 3);
-
-           float[] dataA = {-1.0f, 2.0f, -3.0f, 4.0f, -5.0f, 6.0f};
-
-           matrixA.upload(dataA);
-
-           // Gives 1 for each positive value and 0 for everything else
-           // This is the derivative of ReLU, so it is used for backpropagation
-           GPUMath.reLUMask(matrixA, output);
-
-           // Retrieve the output: [0.0, 1.0, 0.0, 1.0, 0.0, 1.0]
-           float[] result = output.download();
-
-           System.out.println("The result: " + Arrays.toString(result));
-
-           // IMPORTANT! To avoid having memory leaks, close your Tensors after using them
-           matrixA.close();
-           output.close();
-       }
-   }
-   ```
-
 ### Softmax Rows
    ```java
    public class Main {
